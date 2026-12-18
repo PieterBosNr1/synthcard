@@ -8,6 +8,9 @@ namespace synth {
 // enough that a wedged FIFO does not leave a drone running.
 static constexpr uint32_t kStuckMs = 8000;
 
+static bool s_injected[kKeyCount] = {false};
+void keysInject(uint8_t id, bool down) { if (id < kKeyCount) s_injected[id] = down; }
+
 void Keys::begin() {
     for (int i = 0; i < kKeyCount; ++i) { held_[i] = false; heldSince_[i] = 0; }
     evCount_ = 0;
@@ -26,6 +29,7 @@ void Keys::update(uint32_t nowMs) {
         if (k.y < 0 || k.y > 3 || k.x < 0 || k.x > 13) continue;
         now[KID((uint8_t)k.y, (uint8_t)k.x)] = true;
     }
+    for (int i = 0; i < kKeyCount; ++i) now[i] = now[i] || s_injected[i];
 
     mods_.fn    = now[KID(2, 0)];
     mods_.shift = now[KID(2, 1)];

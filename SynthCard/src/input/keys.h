@@ -67,6 +67,10 @@ private:
     bool     watchdog_ = false;
 };
 
+// Holds or releases a key as if it were pressed on the keyboard, for driving
+// the device over USB (ui/screenshot.cpp). Merged in by Keys::update().
+void keysInject(uint8_t id, bool down);
+
 // -1 when the key is not part of the musical keyboard, otherwise the semitone
 // offset above the current base note (0..16, i.e. C to E an octave up).
 int8_t keyToSemitone(uint8_t id);

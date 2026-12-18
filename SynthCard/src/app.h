@@ -107,6 +107,8 @@ void snapshotUndo(App& a);
 void uiBegin();
 void uiDrawBoot(App& a);
 void uiDraw(App& a);
+// Answers a "SHOT" request on USB serial with the canvas (ui/screenshot.cpp).
+void uiServiceScreenshot();
 
 // --- live legend (ui/legend.cpp) -------------------------------------------
 // A modifier has to be held this long before the legend appears, so a fast

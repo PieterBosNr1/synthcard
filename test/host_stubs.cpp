@@ -16,6 +16,7 @@ static uint32_t g_ms = 0;
 uint32_t millis() { return g_ms += 7; }
 uint32_t micros() { return g_ms * 1000; }
 void delay(uint32_t) {}
+namespace synth { void uiServiceScreenshot() {} }  // no serial on the host
 uint32_t esp_random() { static uint32_t s = 12345; s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; }
 
 // Walking the string is the whole point: a bad const char* faults here under

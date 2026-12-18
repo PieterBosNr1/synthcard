@@ -551,6 +551,8 @@ void appLoop() {
         if (!a.booted) uiDrawBoot(a);
         else           uiDraw(a);
     }
+    // After the draw, so the very first loop after a reset sends a real frame.
+    if (a.lastDrawMs) uiServiceScreenshot();
     delay(2);
 }
 
