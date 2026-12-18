@@ -28,7 +28,9 @@ M5Stack Cardputer ADV (ESP32-S3, 8 MB flash, no PSRAM). The firmware refuses to 
 
 A built `SynthCard.bin` is kept in the repo root.
 
-- M5Launcher / OTA: point it at `https://raw.githubusercontent.com/meister5/synthcard/main/SynthCard.bin`.
+- M5Launcher / OTA: point it at `https://raw.githubusercontent.com/PieterBosNr1/synthcard/main/SynthCard.bin`.
+
+This is a fork with a few fixes, listed in [CHANGELOG.md](CHANGELOG.md), among them the screen showing in portrait with newer M5GFX versions. SynthCard itself was written by meister5: the original repository is [meister5/synthcard](https://github.com/meister5/synthcard), and its build is at `https://raw.githubusercontent.com/meister5/synthcard/main/SynthCard.bin`.
 - esptool or M5Burner: build with `tools/package.sh` and flash the merged image at offset 0.
 
 ```bash
