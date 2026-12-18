@@ -46,6 +46,29 @@ void textAt(M5Canvas& g, int x, int y, const char* s, Color col, const void* fon
     g.setTextDatum(textdatum_t::top_left);
 }
 
+int fitHint(const char* hint, int maxChars, char* out, int cap) {
+    if (cap <= 0) return 0;
+    if (maxChars > cap - 1) maxChars = cap - 1;
+    if (maxChars < 0) maxChars = 0;
+    // Copy, squeezing every run of spaces longer than two down to two.
+    int n = 0, spaces = 0;
+    for (const char* p = hint ? hint : ""; *p && n < cap - 1; ++p) {
+        spaces = (*p == ' ') ? spaces + 1 : 0;
+        if (spaces <= 2) out[n++] = *p;
+    }
+    out[n] = 0;
+    // Drop whole hints from the end until it fits.
+    while (n > maxChars) {
+        int cut = -1;
+        for (int i = n - 2; i > 0; --i)
+            if (out[i] == ' ' && out[i + 1] == ' ') { cut = i; break; }
+        n = (cut > 0) ? cut : maxChars;
+        out[n] = 0;
+    }
+    while (n > 0 && out[n - 1] == ' ') out[--n] = 0;
+    return n;
+}
+
 }  // namespace ui
 
 using namespace ui;
@@ -138,7 +161,6 @@ static void drawHintBar(App& a) {
     const int y = H - HINT_H;
     g.fillRect(0, y, W, HINT_H, C_PANEL);
     g.drawFastHLine(0, y, W, C_GRID);
-    textAt(g, 3, y + 4, screenHint(a), C_DIM, &fonts::Font0);
 
     // One fixed status strip. These used to be scattered across screens, so
     // whether the arp was on depended on which screen you happened to be on.
@@ -155,6 +177,12 @@ static void drawHintBar(App& a) {
                  a.engine.liveTrack() == 0 ? "LEAD" : "BASS", a.proj.octave, extra);
     }
     textAt(g, W - 3, y + 4, right, C_FAINT, &fonts::Font0, textdatum_t::top_right);
+
+    // The hints get whatever the status strip leaves, less a one-cell gap.
+    const int room = (W - 3 - 3 - kFont0W * (int)strlen(right) - kFont0W) / kFont0W;
+    char left[48];
+    fitHint(screenHint(a), room, left, sizeof(left));
+    textAt(g, 3, y + 4, left, C_DIM, &fonts::Font0);
 }
 
 // ---------------------------------------------------------------- overlays --
@@ -214,7 +242,11 @@ static void drawMenu(App& a) {
 
 // Per-tab manual. The hint bar can only carry three shortcuts, so ` opens the
 // full page for whichever tab you are on; FN+, / FN+/ flips to the global keys.
-struct HelpPage { const char* title; const char* line[10]; };
+// Nine lines is what fits between the title bar and the footer (17 + 8 * 11
+// + 8 = 113, footer at 123). The array size enforces it: a tenth line no
+// longer compiles, instead of being drawn under the footer.
+constexpr int kHelpLines = 9;
+struct HelpPage { const char* title; const char* line[kHelpLines]; };
 
 static const HelpPage kModeHelp[M_COUNT] = {
     {"PLAY", {
@@ -229,9 +261,8 @@ static const HelpPage kModeHelp[M_COUNT] = {
         "hold BKSP       erase while playing"}},
     {"DRUM", {
         "1..8  Q..I      toggle steps 1-16",
-        "Z X C V B N M , . /  pads 1-10",
-        "S D                  pads 11-12",
-        "FN+; / FN+.     choose lane (12 of them)",
+        "Z..? and S D    pads 1-12",
+        "FN+; / FN+.     choose lane (of 12)",
         "O / P           PUNCH TONE SPACE, then",
         "                the 8 detail knobs",
         "[ / ]           change it (auditions)",
@@ -295,8 +326,7 @@ static const HelpPage kGlobalHelp = {"GLOBAL KEYS", {
     "hold BKSP    erase under playhead",
     "CTRL+Z       undo  (again = redo)",
     "TAB next tab       FN+1..7  jump",
-    "SHIFT+1..8     go to pattern 1-8",
-    "SHIFT+[ / ]    prev / next pattern",
+    "SHIFT+1..8 or [ / ]  pick pattern",
     "SHIFT+O / P    pattern length",
     "9/0 BPM  -/= octave  FN+SP tap",
     "FN+`  menu         `  this help",
@@ -315,14 +345,12 @@ static void drawHelp(App& a) {
     textAt(g, W - 4, 3, global ? "2/2" : "1/2", C_FAINT, &fonts::Font0, textdatum_t::top_right);
     g.drawFastHLine(0, 13, W, C_GRID);
 
-    // The array is wider than the page fits; draw what there is room for.
-    constexpr int kHelpLines = (int)(sizeof(hp.line) / sizeof(hp.line[0]));
-    for (int i = 0; i < kHelpLines && 17 + i * 11 < H - 4; ++i)
+    for (int i = 0; i < kHelpLines; ++i)
         if (hp.line[i] && hp.line[i][0])
             textAt(g, 6, 17 + i * 11, hp.line[i], C_TEXT, &fonts::Font0);
 
     g.fillRect(0, H - 12, W, 12, C_PANEL);
-    textAt(g, W / 2, H - 10, "FN+, / FN+/  TURN PAGE     ANY KEY  CLOSE",
+    textAt(g, W / 2, H - 10, "FN+, / FN+/ PAGE     ANY KEY CLOSE",
            C_FAINT, &fonts::Font0, textdatum_t::top_center);
 }
 

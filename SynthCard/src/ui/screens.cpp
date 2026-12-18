@@ -180,8 +180,9 @@ static void drawDrum(App& a, int, int y0, int w, int h) {
         if (sel) g.fillRect(0, ly, w, laneH - 1, C_PANEL);
         textAt(g, 2, ly + 1, kDrumShort[l], mute ? C_FAINT : (sel ? C_ACCENT : C_DIM), &fonts::Font0);
         // A lane that chokes others is marked, so the behaviour is visible
-        // rather than a surprise when the open hat cuts off.
-        if (kChokeGroup[l]) textAt(g, 20, ly + 1, "\xB7", C_FAINT, &fonts::Font0);
+        // rather than a surprise when the open hat cuts off. Drawn, not typed:
+        // Font0 is code page 437, where 0xB7 is a box corner, not a dot.
+        if (kChokeGroup[l]) g.fillRect(21, ly + 3, 2, 2, C_FAINT);
         for (int i = 0; i < 16; ++i) {
             int st = base + i;
             int cx = gx + i * cellW;
@@ -194,10 +195,14 @@ static void drawDrum(App& a, int, int y0, int w, int h) {
             if (st == playStep) g.drawRect(cx - 1, ly - 1, cellW, laneH, C_TEXT);
         }
     }
-    // Scroll markers, so it is obvious there are lanes off-screen.
-    if (top > 0) textAt(g, 18, y0, "\x18", C_FAINT, &fonts::Font0);
-    if (top + kDrumVisible < DL_COUNT)
-        textAt(g, 18, y0 + (kDrumVisible - 1) * laneH + 1, "\x19", C_FAINT, &fonts::Font0);
+    // Scroll markers, so it is obvious there are lanes off-screen. Small
+    // triangles in the gap between the names (x 2..18) and the grid (x 26),
+    // above and below the choke dot.
+    if (top > 0) g.fillTriangle(20, y0 + 2, 24, y0 + 2, 22, y0, C_FAINT);
+    if (top + kDrumVisible < DL_COUNT) {
+        const int yb = y0 + (kDrumVisible - 1) * laneH;
+        g.fillTriangle(20, yb + 6, 24, yb + 6, 22, yb + 8, C_FAINT);
+    }
 
     const int py = y0 + kDrumVisible * laneH + 1;
     char buf[40];
@@ -313,7 +318,7 @@ static void drawSeq(App& a, int, int y0, int w, int h) {
 
     char buf[48];
     trackBadge(g, 2, y0 + 1, tr, (p.muteMel >> tr) & 1);
-    snprintf(buf, sizeof(buf), "LEN %d  PG %d/%d", len, page + 1, pages);
+    snprintf(buf, sizeof(buf), "LEN%d PG%d/%d", len, page + 1, pages);
     textAt(g, 40, y0 + 3, buf, C_DIM, &fonts::Font0);
     // Pattern bank, so "which pattern am I editing" is never a guess.
     textAt(g, 116, y0 + 3, "PTN", C_FAINT, &fonts::Font0);
@@ -376,8 +381,12 @@ static void drawSeq(App& a, int, int y0, int w, int h) {
     const int dy = rollY + rollH + 5;
     char nn[8] = "---";
     if (sel.note) noteName(sel.note, nn, sizeof(nn));
-    snprintf(buf, sizeof(buf), "STEP %02d", st + 1);
-    textAt(g, 4, dy, buf, C_DIM, &fonts::Font0);
+    // Label over number, like the fields beside it: "STEP 01" on one line ran
+    // into the first field. A muted step says so in the label's place.
+    const bool muted = (sel.flags & SF_MUTE) != 0;
+    textAt(g, 4, dy, muted ? "MUTE" : "STEP", muted ? C_REC : C_DIM, &fonts::Font0);
+    snprintf(buf, sizeof(buf), "%02d", st + 1);
+    textAt(g, 4, dy + 10, buf, C_TEXT, &fonts::Font0);
 
     // One entry per kSeqFieldCount, all of them assigned: this array feeds
     // drawString directly, so a missing slot is a null-pointer crash.
@@ -397,7 +406,6 @@ static void drawSeq(App& a, int, int y0, int w, int h) {
         textAt(g, px, dy, kSeqFields[i], s2 ? C_ACCENT : C_FAINT, &fonts::Font0);
         textAt(g, px, dy + 10, vals[i], C_TEXT, &fonts::Font0);
     }
-    if (sel.flags & SF_MUTE) textAt(g, 4, dy + 11, "MUTE", C_REC, &fonts::Font0);
 }
 
 static bool actSeq(App& a, const Action& act) {
@@ -653,7 +661,7 @@ static void drawSong(App& a, int, int y0, int w, int h) {
         textAt(g, px + 7, py + 4, buf, playing ? C_BG : C_DIM, &fonts::Font0, textdatum_t::top_center);
     }
     textAt(g, 172, y0 + 64, "SHIFT+1..8", C_FAINT, &fonts::Font0);
-    textAt(g, 172, y0 + 74, "PICK PATTERN", C_FAINT, &fonts::Font0);
+    textAt(g, 172, y0 + 74, "PICK PTN", C_FAINT, &fonts::Font0);
 }
 
 static bool actSong(App& a, const Action& act) {
@@ -698,7 +706,7 @@ static void drawFile(App& a, int, int y0, int w, int h) {
     panel(g, 4, y0 + 15, 150, 18, C_PANEL2, a.fileAction == 0 ? C_ACCENT : C_GRID);
     snprintf(buf, sizeof(buf), "%s", a.proj.name);
     textAt(g, 9, y0 + 20, buf, C_TEXT, &fonts::Font0);
-    textAt(g, 158, y0 + 20, "TYPE TO RENAME", C_FAINT, &fonts::Font0);
+    textAt(g, W - 83, y0 + 20, "TYPE TO RENAME", C_FAINT, &fonts::Font0);
 
     static const char* const kActs[] = {"NAME", "SAVE", "LOAD", "DELETE", "NEW"};
     for (int i = 1; i < 5; ++i) {

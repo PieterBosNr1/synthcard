@@ -142,6 +142,7 @@ void settingsLoad(Settings& s) {
     s.volume     = (uint8_t)pref.getUChar("vol", s.volume);
     s.brightness = (uint8_t)pref.getUChar("bri", s.brightness);
     s.metronome  = (uint8_t)pref.getUChar("met", s.metronome);
+    s.tourDone   = (uint8_t)pref.getUChar("tour", s.tourDone);
     String last  = pref.getString("last", "");
     strncpy(s.lastProject, last.c_str(), kNameLen - 1);
     s.lastProject[kNameLen - 1] = 0;
@@ -154,6 +155,7 @@ void settingsSave(const Settings& s) {
     pref.putUChar("vol", s.volume);
     pref.putUChar("bri", s.brightness);
     pref.putUChar("met", s.metronome);
+    pref.putUChar("tour", s.tourDone);
     pref.putString("last", s.lastProject);
     pref.end();
 }

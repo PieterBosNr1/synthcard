@@ -404,16 +404,20 @@ static void handleBootKey(App& app, const KeyEvent& e) {
     }
 }
 
+void helpKey(App& app, const KeyEvent& e) {
+    if (!e.pressed) return;
+    // FN goes down before the / or , it pages with, and arrives as a key of
+    // its own: closing on it made the advertised FN+/ unreachable.
+    if (isModifierKey(e.id)) return;
+    if (e.fn && e.id == KID(3, 12)) { app.helpPage = (uint8_t)((app.helpPage + 1) % uiHelpPageCount()); return; }
+    if (e.fn && e.id == KID(3, 10)) { app.helpPage = (uint8_t)((app.helpPage + uiHelpPageCount() - 1) % uiHelpPageCount()); return; }
+    app.helpOpen = false;
+}
+
 static void handleKey(App& app, const KeyEvent& e) {
     const Mods m{e.fn, e.shift, e.ctrl, e.alt};
 
-    if (app.helpOpen) {
-        if (!e.pressed) return;
-        if (e.fn && e.id == KID(3, 12)) { app.helpPage = (uint8_t)((app.helpPage + 1) % uiHelpPageCount()); return; }
-        if (e.fn && e.id == KID(3, 10)) { app.helpPage = (uint8_t)((app.helpPage + uiHelpPageCount() - 1) % uiHelpPageCount()); return; }
-        app.helpOpen = false;
-        return;
-    }
+    if (app.helpOpen) { helpKey(app, e); return; }
 
     if (app.menuOpen) {
         if (!e.pressed) return;

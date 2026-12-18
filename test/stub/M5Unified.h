@@ -32,6 +32,14 @@ using m5::Point2D_t;
 // const char* faults in the harness exactly as it would on the device.
 void hostCheckString(const char* s);
 
+// Text layout check (host_stubs.cpp). Font0 is a fixed 6x8 cell, so where its
+// text lands can be worked out exactly; a string that overlaps another one
+// still visible in the same frame, or runs off the canvas, is recorded. A
+// filled shape drawn afterwards paints over what it covers.
+void hostFrameStart(int w, int h);
+void hostFill(int x, int y, int w, int h);
+void hostText(int fontId, uint8_t datum, const char* s, int x, int y);
+
 class M5GFX {
 public:
     void setRotation(int) {}
@@ -60,11 +68,11 @@ public:
     void setPaletteColor(int i, uint8_t, uint8_t, uint8_t) { if (i > maxPal_) maxPal_ = i; }
     void* createSprite(int w, int h) { w_ = w; h_ = h; buf_ = new uint8_t[(size_t)w * h * 2]; return buf_; }
     void setTextWrap(bool) {}
-    void fillSprite(uint32_t c) { hostCheckColor(c); }
+    void fillSprite(uint32_t c) { hostCheckColor(c); hostFrameStart(w_, h_); }
     void pushSprite(int, int) {}
-    void fillRect(int,int,int,int,uint32_t c) { hostCheckColor(c); }
+    void fillRect(int x,int y,int w,int h,uint32_t c) { hostCheckColor(c); hostFill(x, y, w, h); }
     void drawRect(int,int,int,int,uint32_t c) { hostCheckColor(c); }
-    void fillRoundRect(int,int,int,int,int,uint32_t c) { hostCheckColor(c); }
+    void fillRoundRect(int x,int y,int w,int h,int,uint32_t c) { hostCheckColor(c); hostFill(x, y, w, h); }
     void drawRoundRect(int,int,int,int,int,uint32_t c) { hostCheckColor(c); }
     void drawFastHLine(int,int,int,uint32_t c) { hostCheckColor(c); }
     void drawFastVLine(int,int,int,uint32_t c) { hostCheckColor(c); }
@@ -73,13 +81,14 @@ public:
     void drawCircle(int,int,int,uint32_t c) { hostCheckColor(c); }
     void drawLine(int,int,int,int,uint32_t c) { hostCheckColor(c); }
     void drawPixel(int,int,uint32_t c) { hostCheckColor(c); }
-    void setFont(const lgfx::IFont*) {}
+    void setFont(const lgfx::IFont* f) { fontId_ = f ? f->id : -1; }
     void setTextColor(uint32_t c) { hostCheckColor(c); }
-    void setTextDatum(uint8_t) {}
-    void drawString(const char* s, int, int) { hostCheckString(s); }
+    void setTextDatum(uint8_t d) { datum_ = d; }
+    void drawString(const char* s, int x, int y) { hostCheckString(s); hostText(fontId_, datum_, s, x, y); }
     ~M5Canvas() { delete[] buf_; }
 private:
-    int depth_ = 16, w_ = 0, h_ = 0, maxPal_ = -1;
+    int depth_ = 16, w_ = 0, h_ = 0, maxPal_ = -1, fontId_ = -1;
+    uint8_t datum_ = 0;
     uint8_t* buf_ = nullptr;
 };
 

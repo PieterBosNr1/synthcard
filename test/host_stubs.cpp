@@ -5,6 +5,9 @@
 #include "ui/ui.h"
 #include <cstdio>
 #include <cstring>
+#include <set>
+#include <string>
+#include <vector>
 
 M5Stub  M5;
 EspStub ESP;
@@ -36,6 +39,57 @@ void hostCheckString(const char* s) {
     }
     volatile size_t n = strlen(s);
     (void)n;
+}
+
+// --- text layout check ------------------------------------------------------
+namespace {
+struct TextBox { int x0, y0, x1, y1; char s[48]; };
+TextBox g_boxes[128];
+int g_boxCount = 0, g_frameW = 240, g_frameH = 135;
+}
+// Each distinct problem once, in the order found: the same frame is drawn many
+// times over, and one bad layout should read as one line, not thousands.
+static std::set<std::string> g_seen;
+static std::vector<std::string> g_problems;
+int textProblemCount() { return (int)g_problems.size(); }
+const char* textProblem(int i) { return g_problems[i].c_str(); }
+
+static void textProblem(const char* fmt, const char* a, const char* b) {
+    char msg[160];
+    snprintf(msg, sizeof(msg), fmt, a, b);
+    if (g_seen.insert(msg).second) g_problems.push_back(msg);
+}
+
+void hostFrameStart(int w, int h) { g_boxCount = 0; g_frameW = w; g_frameH = h; }
+
+void hostFill(int x, int y, int w, int h) {
+    int k = 0;
+    for (int i = 0; i < g_boxCount; ++i) {
+        const TextBox& b = g_boxes[i];
+        const bool covered = b.x0 < x + w && x < b.x1 && b.y0 < y + h && y < b.y1;
+        if (!covered) g_boxes[k++] = b;
+    }
+    g_boxCount = k;
+}
+
+void hostText(int fontId, uint8_t datum, const char* s, int x, int y) {
+    if (fontId != 0 || !s || !*s) return;          // only Font0 has a known width
+    const int w = 6 * (int)strlen(s) - 1;          // the last column is spacing
+    int x0 = x;
+    if (datum == top_center) x0 = x - (w + 1) / 2;
+    if (datum == top_right)  x0 = x - w;
+    TextBox nb{x0, y, x0 + w, y + 8, {0}};
+    snprintf(nb.s, sizeof(nb.s), "%s", s);
+    if (nb.x0 < 0 || nb.x1 > g_frameW) textProblem("'%s' runs off the screen%s", nb.s, "");
+    // Side by side on one line, two strings need a visible gap, or they read
+    // as one word: the glyphs' own spacing is 1 px, so ask for 4.
+    constexpr int kGap = 4;
+    for (int i = 0; i < g_boxCount; ++i) {
+        const TextBox& b = g_boxes[i];
+        if (nb.x0 < b.x1 + kGap && b.x0 < nb.x1 + kGap && nb.y0 < b.y1 && b.y0 < nb.y1)
+            textProblem("'%s' overlaps or touches '%s'", nb.s, b.s);
+    }
+    if (g_boxCount < 128) g_boxes[g_boxCount++] = nb;
 }
 
 const KeyValue_t _key_value_map[4][14] = {

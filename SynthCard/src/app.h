@@ -114,6 +114,8 @@ void uiServiceScreenshot();
 // A modifier has to be held this long before the legend appears, so a fast
 // chord - how the keys are actually played - never triggers it.
 constexpr uint32_t kLegendHoldMs = 180;
+// When the bindings do not fit one page, the pages turn this often.
+constexpr uint32_t kLegendPageMs = 2500;
 bool legendActive(const App& a, uint32_t now);
 void uiDrawLegend(App& a);
 
@@ -122,6 +124,9 @@ int  tourStepCount();
 void tourStart(App& a);
 void tourFinish(App& a);
 bool tourKey(App& a, uint8_t id, bool pressed);
+// A key while the manual is open: FN+, / FN+/ turn the page, any other key
+// closes it. Modifiers on their own do nothing.
+void helpKey(App& a, const KeyEvent& e);
 void uiDrawTour(App& a);
 
 // Per-screen draw + input, implemented in screens.cpp.

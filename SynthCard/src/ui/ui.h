@@ -85,6 +85,15 @@ void barBipolar(M5Canvas& g, int x, int y, int w, int h, float v, Color fg, Colo
 void panel(M5Canvas& g, int x, int y, int w, int h, Color fill, Color border);
 void textAt(M5Canvas& g, int x, int y, const char* s, Color col, const void* font, uint8_t datum = 0);
 
+// Font0, the UI's small font, is a fixed cell: 5 pixels of glyph and 1 of
+// spacing, so W / 6 = 40 characters fill a row.
+constexpr int kFont0W = 6;
+// Fits a hint bar string such as "OP PARAM   [] VALUE   ` HELP" into
+// maxChars: first the gaps between hints shrink to two spaces, then whole
+// hints are dropped from the end. Never cuts a hint in half unless the first
+// one alone is too long. Returns the length written to out.
+int fitHint(const char* hint, int maxChars, char* out, int cap);
+
 }  // namespace ui
 
 M5Canvas& uiCanvas();

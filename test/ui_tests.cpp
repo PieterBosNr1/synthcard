@@ -19,6 +19,9 @@ static int g_fail = 0, g_run = 0;
 
 static App app;
 
+int textProblemCount();
+const char* textProblem(int i);
+
 static void drawEveryScreen(const char* what) {
     for (int m = 0; m < M_COUNT; ++m) {
         app.mode = (Mode)m;
@@ -81,7 +84,7 @@ static void everyActionIsLabelled() {
             printf("FAIL action %d has no label\n", i);
         } else {
             hostCheckString(l);
-            CHECK(strlen(l) <= 16, "action %d label '%s' is too long for the legend", i, l);
+            CHECK(strlen(l) <= 13, "action %d label '%s' is too long for the legend", i, l);
         }
     }
     CHECK(actionLabel(A_NONE)[0] == 0, "A_NONE should have no label");
@@ -104,18 +107,24 @@ static void everyActionIsLabelled() {
 
 // The legend draws for every modifier on every screen, under ASan.
 static void legendOnEveryScreen() {
-    for (int m = 0; m < M_COUNT; ++m) {
-        app.mode = (Mode)m;
-        for (int which = 0; which < 4; ++which) {
-            app.lastMods = Mods();
-            app.lastMods.fn    = (which == 0);
-            app.lastMods.shift = (which == 1);
-            app.lastMods.ctrl  = (which == 2);
-            app.lastMods.alt   = (which == 3);
-            app.modsSince = 0;
-            ++g_run;
-            uiDrawLegend(app);
+    // Really hold each modifier, through the same path the keyboard uses, so
+    // the legend lists that modifier's layer - and draw every page of it.
+    static const uint8_t kMods[] = {KID(2, 0), KID(2, 1), KID(3, 0), KID(3, 2)};
+    for (uint8_t mod : kMods) {
+        keysInject(mod, true);
+        app.keys.update(millis());
+        CHECK(isModifierKey(mod) && (app.keys.mods().fn || app.keys.mods().shift ||
+              app.keys.mods().ctrl || app.keys.mods().alt), "modifier %d not held", mod);
+        for (int m = 0; m < M_COUNT; ++m) {
+            app.mode = (Mode)m;
+            for (uint32_t page = 0; page < 4; ++page) {
+                app.modsSince = millis() - (page * kLegendPageMs + kLegendHoldMs + 50);
+                ++g_run;
+                uiDraw(app);
+            }
         }
+        keysInject(mod, false);
+        app.keys.update(millis());
     }
     app.lastMods = Mods();
 }
@@ -158,6 +167,21 @@ extern uint32_t g_worstColor;
 // The 4-bit canvas is only safe if nothing ever asks for a colour outside the
 // palette. Everything above has already drawn every screen, every overlay, the
 // legend and the tour, so by here the whole interface has been exercised.
+// The manual pages with FN+, / FN+/. FN arrives first, as a key of its own,
+// and must not close it.
+static void helpPagesWithFn() {
+    app.helpOpen = true;
+    app.helpPage = 0;
+    helpKey(app, KeyEvent{KID(2, 0), true, true, false, false, false});   // FN down
+    CHECK(app.helpOpen, "pressing FN closed the manual");
+    helpKey(app, KeyEvent{KID(3, 12), true, true, false, false, false});  // FN+/
+    CHECK(app.helpOpen && app.helpPage == 1, "FN+/ did not turn the page");
+    helpKey(app, KeyEvent{KID(3, 10), true, true, false, false, false});  // FN+,
+    CHECK(app.helpOpen && app.helpPage == 0, "FN+, did not turn back");
+    helpKey(app, KeyEvent{KID(3, 3), true, false, false, false, false});  // Z
+    CHECK(!app.helpOpen, "another key did not close the manual");
+}
+
 static void everyColourIsInThePalette() {
     // Prove the check can fail before trusting that it did not: an assertion
     // that cannot fire is worse than no assertion at all.
@@ -189,6 +213,7 @@ int main() {
     // Anything that draws has to come after uiBegin().
     legendOnEveryScreen();
     walkTheTour();
+    helpPagesWithFn();
 
     // 1. a freshly reset project
     drawEveryScreen("fresh");
@@ -344,6 +369,9 @@ int main() {
     drawEveryScreen("song-max");
 
     everyColourIsInThePalette();
+    // Every frame above went through the Font0 layout check in host_stubs.cpp.
+    CHECK(textProblemCount() == 0, "%d text layout problem(s):", textProblemCount());
+    for (int i = 0; i < textProblemCount(); ++i) printf("    %s\n", textProblem(i));
     printf("%d operations, %d failures\n", g_run, g_fail);
     return g_fail ? 1 : 0;
 }

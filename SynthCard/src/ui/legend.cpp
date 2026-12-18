@@ -70,16 +70,25 @@ bool legendActive(const App& a, uint32_t now) {
 
 void uiDrawLegend(App& a) {
     M5Canvas& g = uiCanvas();
-    Entry e[24];
+    Entry e[kKeyCount];                   // at most one entry per key
     const Mods& m = a.keys.mods();
-    const int n = collectEntries(m, e, 24);
+    const int n = collectEntries(m, e, kKeyCount);
+
+    // Two columns of seven, so the longest label (13 characters) fits beside
+    // its key. When there are more entries than that, the pages turn by
+    // themselves while the modifier is held: there is no free key to page with.
+    const int cols = 2, rows = 7, perPage = cols * rows;
+    const int pages = n > 0 ? (n + perPage - 1) / perPage : 1;
+    const uint32_t held = (uint32_t)(millis() - a.modsSince);
+    const int page = (int)((held / kLegendPageMs) % (uint32_t)pages);
 
     const int x0 = 0, y0 = BODY_Y, w = W, h = BODY_H;
     g.fillRect(x0, y0, w, h, C_BG);
     panel(g, x0 + 1, y0, w - 2, h, C_PANEL, C_ACCENT);
 
     char head[40];
-    snprintf(head, sizeof(head), "HOLD %s", modName(m));
+    if (pages > 1) snprintf(head, sizeof(head), "HOLD %s  %d/%d", modName(m), page + 1, pages);
+    else           snprintf(head, sizeof(head), "HOLD %s", modName(m));
     textAt(g, x0 + 5, y0 + 2, head, C_ACCENT, &fonts::Font0);
     textAt(g, x0 + w - 5, y0 + 2, "release to play", C_FAINT, &fonts::Font0,
            textdatum_t::top_right);
@@ -91,21 +100,19 @@ void uiDrawLegend(App& a) {
         return;
     }
 
-    // Three columns of seven. Entries stay in physical key order down each
-    // column, so scanning the legend mirrors scanning the keyboard.
-    const int cols = 3, rows = 7;
-    const int colW = (w - 10) / cols, rowH = 12;
-    for (int i = 0; i < n && i < cols * rows; ++i) {
-        const int c = i / rows, r = i % rows;
-        const int x = x0 + 5 + c * colW, y = y0 + 15 + r * rowH;
+    // Entries stay in physical key order down each column, so scanning the
+    // legend mirrors scanning the keyboard. Key names are at most five
+    // characters (29 px), labels at most thirteen (77 px): a 6 px gap after
+    // the key and 4 px after the label fill the 116 px column.
+    const int colW = (w - 8) / cols, rowH = 12;
+    const int keyW = 5 * kFont0W + 5;
+    for (int k = 0; k < perPage; ++k) {
+        const int i = page * perPage + k;
+        if (i >= n) break;
+        const int c = k / rows, r = k % rows;
+        const int x = x0 + 4 + c * colW, y = y0 + 15 + r * rowH;
         textAt(g, x, y, e[i].keys, C_ACC2, &fonts::Font0);
-        textAt(g, x + 26, y, e[i].label, C_TEXT, &fonts::Font0);
-    }
-    if (n > cols * rows) {
-        char more[24];
-        snprintf(more, sizeof(more), "+%d more", n - cols * rows);
-        textAt(g, x0 + w - 5, y0 + h - 10, more, C_FAINT, &fonts::Font0,
-               textdatum_t::top_right);
+        textAt(g, x + keyW, y, e[i].label, C_TEXT, &fonts::Font0);
     }
 }
 
