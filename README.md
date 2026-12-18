@@ -4,6 +4,12 @@
 
 A standalone pocket groovebox for the M5Stack Cardputer ADV: synth, drum machine, step sequencer, arranger and effects, with no phone, DAW or MIDI host needed.
 
+## Video and guide
+
+[![How to play SynthCard (video)](https://img.youtube.com/vi/mY9e4pczvQ4/maxresdefault.jpg)](https://youtu.be/mY9e4pczvQ4)
+
+A four-minute walkthrough of how to play it is on [YouTube](https://youtu.be/mY9e4pczvQ4). The [SynthCard project page on makemachine.nl](https://www.makemachine.nl/projects/synthcard-cardputer/) covers the same ground in writing, with screenshots of every screen and an overview of how this repository is laid out.
+
 ## Features
 
 - Eight-voice synth with six engines (analog, FM, wavetable, pluck, organ, chip) and 48 factory presets
