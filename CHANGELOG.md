@@ -8,6 +8,13 @@ not see any of it, because their canvas stub drew nothing.
 
 ### Fixed
 
+- **The screen was drawn in portrait with M5GFX 0.3.** The UI asked for
+  rotation 1, but M5GFX 0.3 adds a rotation offset of 1 for the ADV on top of
+  that (0.2.x adds none), so the 240 × 135 frame landed on a 135 × 240 display,
+  turned a quarter and cut off. The rotation is now 1 minus the panel's offset,
+  which lands on landscape with either version. Screenshots never showed this,
+  because they read the canvas, not the panel; `INFO` over USB now reports the
+  board, rotation and size the display actually uses.
 - **The tour came back on every boot.** `tourDone` was set and `settingsSave()`
   was called, but the flag was never written to or read from NVS.
 - **The manual could not be paged.** `FN`+`/` and `FN`+`,` are advertised in

@@ -40,8 +40,15 @@ void hostFrameStart(int w, int h);
 void hostFill(int x, int y, int w, int h);
 void hostText(int fontId, uint8_t datum, const char* s, int x, int y);
 
+struct HostPanelConfig { int offset_rotation = 0; };
+struct HostPanel {
+    HostPanelConfig cfg;
+    const HostPanelConfig& config() const { return cfg; }
+};
+
 class M5GFX {
 public:
+    HostPanel* getPanel() { return &panel_; }
     void setRotation(int) {}
     void setBrightness(uint8_t) {}
     void fillScreen(uint16_t) {}
@@ -54,6 +61,8 @@ public:
     void print(const char* s) { hostCheckString(s); }
     int  width() const { return 240; }
     int  height() const { return 135; }
+private:
+    HostPanel panel_;
 };
 
 // Records every colour the UI asks for. In palette mode the firmware must

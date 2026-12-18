@@ -78,7 +78,11 @@ static bool s_canvasOk = false;
 void uiBegin() {
     static M5Canvas canvas(&M5.Display);
     s_canvasPtr = &canvas;
-    M5.Display.setRotation(1);
+    // Landscape with the keyboard below is panel rotation 1. M5GFX 0.3 adds a
+    // rotation offset of 1 for the ADV on top of whatever we ask for, while
+    // 0.2 adds none, so ask for 1 minus the offset to land on 1 with either.
+    const int offset = M5.Display.getPanel()->config().offset_rotation;
+    M5.Display.setRotation((1 - offset) & 3);
     M5.Display.fillScreen(displayRgb(0));
 #if SC_CANVAS_4BIT
     // 4 bits per pixel with a 16-entry palette: 16.2 KB instead of 64.8 KB.

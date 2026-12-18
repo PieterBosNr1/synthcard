@@ -1,6 +1,7 @@
 // Remote control over USB serial, for looking at and driving the device
 // without it in hand. One command per line:
 //   SHOT        reply with the canvas as it was last pushed (layout below)
+//   INFO        board, rotation and panel size, one line
 //   DOWN <id>   hold key <id> (row * 14 + col), reply "OK"
 //   UP <id>     release it, reply "OK"
 // tools/screenshot.py grabs a PNG; tools/remote.py drives the keys.
@@ -37,7 +38,14 @@ void uiServiceScreenshot() {
         }
         line[len] = 0;
         len = 0;
-        if (strcmp(line, "SHOT") == 0) {
+        if (strcmp(line, "INFO") == 0) {
+            Serial.printf("INFO board=%d rot=%d w=%d h=%d panel=%dx%d off_rot=%d\n",
+                          (int)M5.getBoard(), (int)M5.Display.getRotation(),
+                          (int)M5.Display.width(), (int)M5.Display.height(),
+                          (int)M5.Display.getPanel()->config().panel_width,
+                          (int)M5.Display.getPanel()->config().panel_height,
+                          (int)M5.Display.getPanel()->config().offset_rotation);
+        } else if (strcmp(line, "SHOT") == 0) {
             sendShot();
         } else if (strncmp(line, "DOWN ", 5) == 0 || strncmp(line, "UP ", 3) == 0) {
             const bool down = line[0] == 'D';
